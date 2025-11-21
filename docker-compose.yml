@@ -1,0 +1,52 @@
+services:
+  # 1. NestJS API Service
+  nestjs-api:
+    container_name: nestjs-api
+    build:
+      context: .
+      dockerfile: Dockerfile
+    # Expose the API port
+    ports:
+      - "3000:3000"
+    # Environment variables for the API to connect to the database
+    environment:
+      # Host must be the service name of the database container
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      DATABASE_USER: ${POSTGRES_USER}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD}
+      DATABASE_NAME: ${POSTGRES_DB}
+      PORT: 3000
+    # Wait for the Postgres service to be healthy before starting the API
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # 2. PostgreSQL Database Service
+  postgres:
+    container_name: postgres_db
+    image: postgres:14-alpine
+    # Define a volume to persist the data (data won't be lost on container stop/restart)
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./db/init/:/docker-entrypoint-initdb.d/
+    # Environment variables for the database setup (essential for initialization)
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: nest_db
+    # Health check to ensure the database is ready before the API tries to connect
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    # Expose the internal port (optional, only needed if you want to connect a local GUI tool)
+    ports:
+      - "5432:5432" 
+    restart: unless-stopped
+
+# Define the volume to persist data
+volumes:
+  postgres_data:

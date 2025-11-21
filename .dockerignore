@@ -1,0 +1,13 @@
+# Dependencies
+/node_modules
+/npm-debug.log
+
+# Build artifacts
+/dist
+/tmp
+
+# Editor/OS specific
+.env
+.git
+.gitignore
+.DS_Store
